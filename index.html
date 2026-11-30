@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Netflix Growth &amp; Profitability Dashboard</title>
+<style>
+:root{--bg:#f6f5f3;--card:#fff;--text:#1b1b1b;--muted:#6b6b6b;--line:#e3e1dd;--red:#e50914;--blue:#2f6fed;--green:#1f9d6b;--track:#efedea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f0f10;--card:#1a1a1c;--text:#f2f2f2;--muted:#9a9a9f;--line:#2c2c30;--track:#26262a;--blue:#6b9bff;--green:#3fcf97}}
+:root[data-theme="dark"]{--bg:#0f0f10;--card:#1a1a1c;--text:#f2f2f2;--muted:#9a9a9f;--line:#2c2c30;--track:#26262a;--blue:#6b9bff;--green:#3fcf97}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;line-height:1.5}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 16px 48px}
+header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+h1{font-size:1.6rem;margin:0 0 4px}
+h1 span{color:var(--red)}
+.src{color:var(--muted);font-size:.85rem;margin:0}
+h2{font-size:1.05rem;margin:0 0 2px}
+.sub{color:var(--muted);font-size:.8rem;margin:0 0 14px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+button,select{font:inherit;font-size:.85rem;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+button.on{background:var(--red);border-color:var(--red);color:#fff}
+select{border-radius:8px}
+label{font-size:.8rem;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.kpi,.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi b{display:block;font-size:1.5rem}
+.kpi small{color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+.card.full{grid-column:1/-1}
+.row{display:grid;grid-template-columns:48px 1fr 74px;gap:10px;align-items:center;margin:7px 0;font-size:.85rem}
+.track{background:var(--track);border-radius:6px;height:18px;overflow:hidden}
+.fill{height:100%;border-radius:6px;background:var(--red);transition:width .4s}
+.fill.b{background:var(--blue)}.fill.g{background:var(--green)}
+.val{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.85rem;min-width:520px}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+ul{margin:0;padding-left:20px}li{margin:6px 0}
+.note{color:var(--muted);font-size:.8rem}
+.tag{display:inline-block;font-size:.7rem;padding:1px 8px;border-radius:999px;background:var(--track);color:var(--muted);margin-left:6px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1><span>Netflix</span> Growth &amp; Profitability Dashboard</h1>
+    <p class="src">Source: Netflix shareholder letters &amp; annual filings · FY2020–FY2025 · USD</p>
+  </div>
+  <button id="theme">Toggle theme</button>
+</header>
+
+<div class="controls">
+  <div class="chips" id="chips"></div>
+  <label>Measure <select id="measure"></select></label>
+</div>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="grid">
+  <section class="card" data-g="rev"><h2 id="t1">Measure by year</h2><p class="sub" id="s1"></p><div id="c1"></div></section>
+  <section class="card" data-g="rev"><h2>Revenue growth, year over year</h2><p class="sub">Change in annual revenue (%)</p><div id="c2"></div></section>
+  <section class="card" data-g="profit"><h2>Operating margin</h2><p class="sub">Operating income as a share of revenue (%)</p><div id="c3"></div></section>
+  <section class="card" data-g="profit"><h2>Operating income vs net income</h2><p class="sub">US$ billions, latest two years reported</p><div id="c4"></div></section>
+  <section class="card" data-g="aud"><h2>Paid memberships</h2><p class="sub">Year-end paid memberships (millions); Netflix stopped reporting quarterly counts in 2025</p><div id="c5"></div></section>
+  <section class="card" data-g="aud"><h2>Ad-supported tier reach</h2><p class="sub">Global monthly active viewers (millions)</p><div id="c6"></div></section>
+  <section class="card" data-g="aud"><h2>Revenue per membership</h2><p class="sub">Annual revenue ÷ year-end paid memberships (US$, approximate)</p><div id="c7"></div></section>
+  <section class="card" data-g="rev"><h2>Times larger than 2020</h2><p class="sub">Selected measure relative to its 2020 value</p><div id="c8"></div></section>
+
+  <section class="card full"><h2>Financial profile</h2><p class="sub">All years for the selected group, newest first</p>
+    <div class="scroll"><table id="tbl"></table></div>
+    <p class="note" style="margin-top:10px">Revenue per membership and margins are derived from the reported figures. Memberships are year-end counts; revenue is for the full year, so the ratio is a rough guide only.</p>
+  </section>
+
+  <section class="card"><h2>Key insights</h2><ul id="ins"></ul></section>
+  <section class="card"><h2>Limitations and next steps</h2><ul>
+    <li>Netflix stopped publishing quarterly subscriber counts in 2025, so later membership figures are milestones and third-party estimates.</li>
+    <li>Ad-tier figures are monthly active viewers, not paid subscribers, and are not directly comparable.</li>
+    <li>2020–2021 revenue is rounded from company filings; 2026 results are not included.</li>
+    <li>Add regional revenue, content spend and churn data for a fuller view, and refresh with the latest quarterly letter.</li></ul></section>
+</div>
+</div>
+
+<script>
+const Y=[2020,2021,2022,2023,2024,2025];
+const D={
+  rev:[24.996,29.698,31.616,33.723,39.001,45.183],
+  oi:[4.585,6.195,5.633,6.954,10.418,13.327],
+  subs:[192.9,219.7,230.7,260.3,301.6,325]
+};
+const NI={2024:8.7,2025:11.0};
+const AD=[["May 2025",94],["Nov 2025",190],["May 2026",250]];
+const M={rev:{n:"Revenue",u:"US$ bn",d:2,k:"rev",c:""},oi:{n:"Operating income",u:"US$ bn",d:2,k:"oi",c:"b"},subs:{n:"Paid memberships",u:"millions",d:1,k:"subs",c:"g"}};
+const G=[["all","All"],["rev","Revenue"],["profit","Profit"],["aud","Audience"]];
+let grp="all",meas="rev";
+const $=id=>document.getElementById(id);
+const f=(v,d=1)=>v.toFixed(d);
+const margin=Y.map((_,i)=>D.oi[i]/D.rev[i]*100);
+const growth=Y.map((_,i)=>i?(D.rev[i]/D.rev[i-1]-1)*100:null);
+const rps=Y.map((_,i)=>D.rev[i]/D.subs[i]*1000/1000*1000/1000*1000);
+function bars(el,labels,vals,fmt,cls,max){
+  max=max||Math.max(...vals.filter(v=>v!=null));
+  el.innerHTML=labels.map((l,i)=>vals[i]==null?"":`<div class="row"><span>${l}</span><div class="track"><div class="fill ${cls||""}" style="width:${Math.max(2,vals[i]/max*100)}%"></div></div><span class="val">${fmt(vals[i])}</span></div>`).join("");
+}
+function render(){
+  const m=M[meas],v=D[m.k];
+  $("t1").textContent=m.n+" by year";$("s1").textContent=m.u;
+  bars($("c1"),Y,v,x=>f(x,m.d),m.c);
+  bars($("c2"),Y,growth,x=>f(x)+"%","");
+  bars($("c3"),Y,margin,x=>f(x)+"%","b",40);
+  bars($("c4"),["2024 OI","2024 NI","2025 OI","2025 NI"],[D.oi[4],NI[2024],D.oi[5],NI[2025]],x=>"$"+f(x),"g");
+  bars($("c5"),Y,D.subs,x=>f(x)+"M","g");
+  bars($("c6"),AD.map(a=>a[0]),AD.map(a=>a[1]),x=>x+"M","");
+  bars($("c7"),Y,D.rev.map((r,i)=>r/D.subs[i]*1000),x=>"$"+f(x,0),"b");
+  bars($("c8"),Y,v.map(x=>x/v[0]),x=>f(x,2)+"×",m.c);
+  document.querySelectorAll("[data-g]").forEach(s=>s.classList.toggle("hide",grp!=="all"&&s.dataset.g!==grp));
+  const cols={all:["Revenue","Growth","Op. income","Margin","Members","Rev / member"],rev:["Revenue","Growth","Rev / member"],profit:["Op. income","Margin"],aud:["Members","Rev / member"]}[grp];
+  const cell={"Revenue":i=>"$"+f(D.rev[i],2)+"B","Growth":i=>growth[i]==null?"–":f(growth[i])+"%","Op. income":i=>"$"+f(D.oi[i],2)+"B","Margin":i=>f(margin[i])+"%","Members":i=>f(D.subs[i])+"M","Rev / member":i=>"$"+f(D.rev[i]/D.subs[i]*1000,0)};
+  let h="<tr><th>Year</th>"+cols.map(c=>`<th>${c}</th>`).join("")+"</tr>";
+  for(let i=Y.length-1;i>=0;i--)h+=`<tr><td>${Y[i]}</td>${cols.map(c=>`<td>${cell[c](i)}</td>`).join("")}</tr>`;
+  $("tbl").innerHTML=h;
+}
+function kpis(){
+  const cagr=(Math.pow(D.rev[5]/D.rev[0],1/5)-1)*100;
+  $("kpis").innerHTML=[["$"+f(D.rev[5])+"B","2025 revenue"],[f(cagr)+"%","Revenue CAGR 2020–25"],[f(margin[5])+"%","2025 operating margin"],[f(D.subs[5],0)+"M","Paid memberships"],["250M+","Ad-tier viewers (May 2026)"]].map(k=>`<div class="kpi"><b>${k[0]}</b><small>${k[1]}</small></div>`).join("");
+  $("ins").innerHTML=[
+    `Revenue grew from $${f(D.rev[0])}B in 2020 to $${f(D.rev[5])}B in 2025, about ${f(D.rev[5]/D.rev[0],1)} times larger.`,
+    `Operating margin rose from ${f(margin[3])}% in 2023 to ${f(margin[5])}% in 2025, and Netflix guides to 31.5% for 2026.`,
+    `Growth re-accelerated: revenue rose ${f(growth[4])}% in 2024 and ${f(growth[5])}% in 2025, after only ${f(growth[3])}% in 2023.`,
+    `Paid memberships reached 325M, while the ad-supported tier grew from 94M to 250M+ monthly viewers in a year.`,
+    `Ad revenue passed $1.5B in 2025 and is expected to roughly double in 2026.`
+  ].map(t=>`<li>${t}</li>`).join("");
+}
+$("chips").innerHTML=G.map(g=>`<button data-k="${g[0]}" class="${g[0]==="all"?"on":""}">${g[1]}</button>`).join("");
+$("chips").onclick=e=>{const k=e.target.dataset.k;if(!k)return;grp=k;[...$("chips").children].forEach(b=>b.classList.toggle("on",b.dataset.k===k));render()};
+$("measure").innerHTML=Object.keys(M).map(k=>`<option value="${k}">${M[k].n}</option>`).join("");
+$("measure").onchange=e=>{meas=e.target.value;render()};
+$("theme").onclick=()=>{const r=document.documentElement;const dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;r.dataset.theme=dark?"light":"dark"};
+kpis();render();
+</script>
+</body>
+</html>
